@@ -19,7 +19,7 @@ export interface InteriorBuild {
   ambience: string;
 }
 
-function shell(
+export function shell(
   scene: THREE.Scene,
   col: CollisionWorld,
   size: { w: number; d: number; h: number },
@@ -73,7 +73,7 @@ function shell(
   return b;
 }
 
-function lights(scene: THREE.Scene, size: { w: number; d: number; h: number }, warm: string, keyI: number, points: [number, number, number][], pointI: number, hemiSky = '#fff1e0', hemiGround = '#6b5b4b'): void {
+export function lights(scene: THREE.Scene, size: { w: number; d: number; h: number }, warm: string, keyI: number, points: [number, number, number][], pointI: number, hemiSky = '#fff1e0', hemiGround = '#6b5b4b'): void {
   scene.add(new THREE.HemisphereLight(hemiSky, hemiGround, 1.05));
   const key = new THREE.DirectionalLight(warm, keyI);
   key.position.set(size.w * 0.15, size.h * 2.2, size.d * 0.35);
@@ -195,6 +195,15 @@ export function buildTaller(): InteriorBuild {
   col.addCircle(TALLER.car.p[0], TALLER.car.p[2] + 4.2, 0.01);
   // Instructor: colisión.
   col.addCircle(0.6, 1.2, 0.35);
+  // Bahía 2: banco de motor, estante de refacciones y estación de bicicletas.
+  col.addCircle(4.2, -4.3, 0.6);
+  col.addBox(0.55, -6.3, 2.25, -5.65);
+  col.addBox(2.0, 3.85, 3.25, 4.55);
+  col.addCircle(1.5, 3.0, 0.4);
+  col.addBox(3.6, 5.0, 4.6, 5.6);
+  const bay2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshStandardMaterial({ map: signTex('BAHÍA 2 · MOTORES Y BICIS', '#e63946') }));
+  bay2.position.set(4.2, 2.6, -S.d / 2 + 0.03);
+  scene.add(bay2);
   // Tablero de herramientas en la pared (instancia "rack_1").
   col.addBox(-S.w / 2, -3.5, -S.w / 2 + 0.4, -0.9, 0, 2.2);
   scene.add(b.build());

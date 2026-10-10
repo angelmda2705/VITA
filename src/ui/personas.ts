@@ -38,4 +38,40 @@ export const PERSONAS: Record<string, Persona> = {
       'Puedes preguntarle al instructor (H) lo que quieras sobre cualquier oficio.',
     ],
   },
+  tere: {
+    icon: '👩🏽‍🔧',
+    role: 'Maestra de mantenimiento del hogar',
+    greet: '¡Pásale! Soy Doña Tere. En esta casa aprendes lo que sí puedes reparar tú —como una llave que gotea— y, igual de importante, lo que NO debes tocar: gas y electricidad son para profesionales.',
+    tips: ['Antes de desarmar, cierra la llave de paso y abre la llave para liberar presión.', 'Lleva el empaque viejo a la ferretería para comprar la misma medida.', 'La llave de paso se abre despacio para evitar golpes de ariete.', 'Un contacto quemado se apaga desde el tablero y se llama a un electricista.'],
+  },
+  lalo: {
+    icon: '🧑🏽‍💼',
+    role: 'Encargado del Súper del Golfo',
+    greet: '¡Buenas! Soy Lalo. Aquí practicas a comprar con cabeza: lista en mano, presupuesto claro y fijándote en el precio por pieza, no solo en el precio grande.',
+    tips: ['Lee la lista antes de agarrar cosas.', 'Precio unitario = precio ÷ cantidad.', 'Lo magullado sale barato pero se desperdicia.', 'Revisa el total del carrito antes de pasar a caja.'],
+  },
+  ruben: {
+    icon: '👨🏻‍🏭',
+    role: 'Ingeniero de calidad',
+    greet: 'Bienvenido a la Fábrica VITA. Soy el Ing. Rubén. Aquí no basta con encontrar defectos: hay que contarlos, entender por qué pasan y cambiar el proceso para que no vuelvan.',
+    tips: ['Sin lentes, tapones y cofia no se opera la línea.', 'Fíjate en tres cosas: nivel, tapa y etiqueta.', 'Pareto: ataca primero lo que más se repite.', 'Después de mejorar, vuelve a medir.'],
+  },
+  ana: {
+    icon: '👩🏻‍⚕️',
+    role: 'Paramédica instructora',
+    greet: 'Hola, soy Ana, paramédica. Vamos a practicar RCP con un maniquí y un DEA de entrenamiento. Recuerda: esto no sustituye un curso acreditado, pero sí te prepara para no quedarte paralizado.',
+    tips: ['Primero tu seguridad: revisa la escena.', 'Si no responde y no respira normal, llama al 911 y pide un DEA.', 'Fuerte y rápido: 100 a 120 por minuto, 5 a 6 cm.', 'Durante el análisis y la descarga, nadie toca a la persona.'],
+  },
+  neto: {
+    icon: '🧑🏿‍🔬',
+    role: 'Técnico en electrónica',
+    greet: '¡Qué onda! Soy Neto. Hoy vas a prender un LED… sin quemarlo. Primero calculas con la ley de Ohm, luego mides y al final compruebas que los números coincidan.',
+    tips: ['Pata larga del LED = positivo.', 'R = (V batería − V LED) ÷ I. Redondea hacia arriba.', 'Conecta la batería al final y con el interruptor abierto.', 'La corriente se mide en serie.'],
+  },
+  marisol: {
+    icon: '👩🏾‍💼',
+    role: 'Asesora de negocios',
+    greet: 'Mucho gusto, soy Marisol. Te voy a enseñar a cotizar un servicio como un negocio serio: conocer tus costos, poner un precio justo, negociar sin regalar tu trabajo y dejar todo por escrito.',
+    tips: ['Escucha antes de vender.', 'Costo = materiales + mano de obra + insumos.', 'Concede valor (garantía, plazo), no tu margen.', 'Utilidad = ingreso − costo. Regístrala siempre.'],
+  },
 };

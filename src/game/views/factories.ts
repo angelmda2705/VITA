@@ -33,6 +33,7 @@ import {
 } from '../models/propsKitchen';
 import { bayMarker, crossWrench, gloves, lugNut, poster, scissorJack, tireGauge, toolRack, wheelChock } from '../models/propsShop';
 import { buildCar, buildWheel, type CarParts } from '../models/vehicles';
+import { createExtraView } from './extraViews';
 import { anchorView, focusAbove, type SlotPlacement, type View, type ViewCtx } from './View';
 
 export interface CarView extends View {
@@ -218,8 +219,8 @@ function npcView(inst: Instance): NpcView {
     talking: false,
     focusPoint: focusAbove(char.root, char.heightM + 0.15),
     labelY: char.heightM + 0.4,
-    update(_inst, ctx) {
-      char.setPose(v.talking ? 'talk' : 'idle');
+    update(i, ctx) {
+      char.setPose(i.arch === 'biz_client' ? 'sit' : v.talking ? 'talk' : 'idle');
       char.update(ctx.dt);
     },
   };
@@ -259,7 +260,15 @@ function doorView(inst: Instance): View {
 
 function boardView(inst: Instance): View {
   const city = inst.loc.t === 'world' && inst.loc.scene === 'ciudad';
-  const obj = city ? infoPost() : poster(inst.params.topic === 'secuencia_estrella' ? 'APRIETE EN ESTRELLA' : 'HIGIENE PRIMERO', inst.params.topic === 'secuencia_estrella' ? '#ff7a3d' : '#2a9d8f');
+  const TITLES: Record<string, [string, string]> = {
+    secuencia_estrella: ['APRIETE EN ESTRELLA', '#ff7a3d'],
+    higiene_cocina: ['HIGIENE PRIMERO', '#2a9d8f'],
+    herramientas_hogar: ['¿LO REPARO O LLAMO?', '#5aa9ff'],
+    rcp: ['CADENA DE SUPERVIVENCIA', '#ff5b8a'],
+    ley_ohm: ['V = I × R', '#3a86ff'],
+  };
+  const [title, color] = TITLES[inst.params.topic ?? ''] ?? ['APRENDE AQUÍ', '#264653'];
+  const obj = city ? infoPost() : poster(title, color, inst.params.topic === 'secuencia_estrella');
   return { obj, focusPoint: focusAbove(obj, city ? 1.8 : 0), labelY: city ? 2.5 : 0.8 };
 }
 
@@ -620,7 +629,9 @@ export function createView(model: string, inst: Instance): View {
         return v;
       }
       return anchorView(V(0, 0, 0));
+    case 'npc':
+      return npcView(inst);
     default:
-      return simple(mesh(rbox(0.2, 0.2, 0.2, 0.04), mat('#ff006e')), 0.2);
+      return createExtraView(model, inst) ?? simple(mesh(rbox(0.2, 0.2, 0.2, 0.04), mat('#ff006e')), 0.2);
   }
 }

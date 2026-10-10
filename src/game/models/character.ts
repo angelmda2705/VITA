@@ -415,5 +415,6 @@ export const LOOKS: Record<string, Look> = {
   ruben: { skin: '#f2c7a5', hair: '#7a4b2a', hairStyle: 'short', top: '#3d405b', bottom: '#3d405b', shoes: '#111', accent: '#e63946', outfit: 'suit' },
   tere: { skin: '#c68b62', hair: '#7a4b2a', hairStyle: 'long', top: '#06d6a0', bottom: '#1d3557', shoes: '#f1f1f1', accent: '#ffffff', outfit: 'vest' },
   neto: { skin: '#8d5a3b', hair: '#111111', hairStyle: 'cap', top: '#e9c46a', bottom: '#3d405b', shoes: '#7a4b2a', accent: '#2a9d8f', beard: true },
+  gloria: { skin: '#e0ac69', hair: '#3b2a1a', hairStyle: 'bun', top: '#ff99c8', bottom: '#3d405b', shoes: '#7a4b2a', accent: '#ffd166', glasses: true, height: 0.95 },
   guia: { skin: '#d9a07a', hair: '#8a8a8a', hairStyle: 'short', top: '#ffffff', bottom: '#8d6e63', shoes: '#7a4b2a', accent: '#e76f51', glasses: true },
 };

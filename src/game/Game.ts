@@ -27,6 +27,7 @@ import { ViewManager } from './views/ViewManager';
 import { buildCity, type CityBuild } from './world/CityBuilder';
 import type { CollisionWorld } from './world/Collision';
 import { buildCocina, buildTaller, type InteriorBuild } from './world/interiors';
+import { EXTRA_INTERIORS } from './world/interiorsExtra';
 import { Life } from './world/Life';
 import type { UI } from '../ui/UI';
 
@@ -142,7 +143,7 @@ export class Game {
   private talkingTo: string | null = null;
   /** Cámara cinematográfica de fondo del menú principal. */
   menuCam = false;
-  readonly availableScenes = new Set(['ciudad', 'taller', 'cocina']);
+  readonly availableScenes = new Set(['ciudad', 'taller', 'cocina', ...Object.keys(EXTRA_INTERIORS)]);
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -270,6 +271,7 @@ export class Game {
     if (!it) {
       if (id === 'taller') it = buildTaller();
       else if (id === 'cocina') it = buildCocina();
+      else if (EXTRA_INTERIORS[id]) it = EXTRA_INTERIORS[id]();
       else return null;
       this.interiors.set(id, it);
     }

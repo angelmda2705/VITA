@@ -415,3 +415,17 @@ describe('Negocios: cotizar y negociar', () => {
     expect(ev.completed).toBe(true);
   });
 });
+
+describe('Encadenar actividades', () => {
+  it('al iniciar otra actividad, lo que se traía en el inventario regresa a su lugar', () => {
+    const { w } = setup(engineAssembly);
+    for (const id of ['tool_torque', 'tool_ring', 'tool_oilcan', 'p_crank', 'p_head', 'p_cam', 'p_belt', 'p_pan', 'p_plugs']) ok(w, id, 'pickup');
+    expect(w.inventory.length).toBe(9);
+    const rt = new ActivityRuntime(cprAed, w, 'guided');
+    rt.start();
+    expect(w.inventory.length).toBe(0);
+    expect(w.get('tool_torque')!.loc).toEqual({ t: 'in', box: 'shelf_parts' });
+    ok(w, 'aed_cab_1', 'open');
+    ok(w, 'aed_1', 'pickup');
+  });
+});

@@ -261,6 +261,18 @@ export class Audio {
         hum(120, 0.008);
         loop(700, 0.4, 0.05, 'lowpass');
         break;
+      case 'factory':
+        hum(90, 0.025);
+        loop(250, 0.6, 0.09, 'lowpass', 0.5);
+        break;
+      case 'store':
+        hum(120, 0.006);
+        loop(900, 0.4, 0.04, 'bandpass', 0.1);
+        break;
+      case 'lab':
+        hum(50, 0.01);
+        loop(500, 0.4, 0.03, 'lowpass');
+        break;
       default:
         loop(400, 0.4, 0.05, 'lowpass');
     }

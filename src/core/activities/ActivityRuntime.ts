@@ -67,6 +67,9 @@ export class ActivityRuntime {
   /** Reinicia los objetos de la escena y comienza la actividad. */
   start(): void {
     const w = this.world;
+    // Lo que el jugador trae de otras actividades regresa a su lugar: así siempre hay manos libres.
+    const stray = w.inventory.filter((id) => !this.def.resetIds.includes(id));
+    if (stray.length) w.reset(stray);
     w.reset(this.def.resetIds, this.def.setup ?? {});
     const p = w.get('player');
     if (p && this.def.playerSetup) for (const [k, v] of Object.entries(this.def.playerSetup)) w.setState(p, k, v);

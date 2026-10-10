@@ -389,7 +389,7 @@ export function vanity(): THREE.Group {
   g.add(rod(V(0.12, 0.55, 0.02), V(0.12, 0.6, -0.27), 0.022, C.chrome));
   // Espejo.
   g.add(mesh(rbox(0.8, 0.9, 0.03, 0.04), mat('#ffd166', { rough: 0.4 }), 0, 1.65, -0.26));
-  g.add(mesh(new THREE.PlaneGeometry(0.72, 0.82), mat('#cfe9ff', { metal: 0.9, rough: 0.05 }), 0, 1.65, -0.24, false));
+  g.add(mesh(new THREE.PlaneGeometry(0.72, 0.82), mat('#d8eefc', { metal: 0.1, rough: 0.15, emissive: '#bde0fe', emissiveIntensity: 0.25 }), 0, 1.65, -0.24, false));
   return g;
 }
 
@@ -635,10 +635,12 @@ export function productModel(cat: string, qty: number, quality: string, price: n
 export function shoppingCart(): { root: THREE.Group; slots: THREE.Vector3[] } {
   const root = new THREE.Group();
   const wire = mat('#adb5bd', { metal: 0.7, rough: 0.3 });
+  const mesh2 = mat('#ced4da', { metal: 0.5, rough: 0.3, transparent: true, opacity: 0.35 });
   root.add(mesh(rbox(0.5, 0.02, 0.8, 0.01), wire, 0, 0.55, 0));
-  for (const x of [-0.25, 0.25]) root.add(mesh(box(0.012, 0.35, 0.8), wire, x, 0.72, 0));
-  root.add(mesh(box(0.5, 0.35, 0.012), wire, 0, 0.72, -0.4));
-  root.add(mesh(box(0.5, 0.35, 0.012), wire, 0, 0.72, 0.4));
+  for (const x of [-0.25, 0.25]) root.add(mesh(box(0.012, 0.35, 0.8), mesh2, x, 0.72, 0, false));
+  root.add(mesh(box(0.5, 0.35, 0.012), mesh2, 0, 0.72, -0.4, false));
+  root.add(mesh(box(0.5, 0.35, 0.012), mesh2, 0, 0.72, 0.4, false));
+  for (const x of [-0.25, 0.25]) for (const y of [0.55, 0.9]) root.add(mesh(box(0.02, 0.02, 0.8), wire, x, y, 0, false));
   for (let i = 0; i < 6; i++) root.add(mesh(box(0.5, 0.008, 0.008), wire, 0, 0.6 + i * 0.05, 0.4, false));
   root.add(rod(V(-0.25, 0.9, 0.5), V(0.25, 0.9, 0.5), 0.018, mat('#e63946')));
   for (const s of [-1, 1]) root.add(rod(V(s * 0.25, 0.9, 0.5), V(s * 0.25, 0.85, 0.4), 0.008, wire));

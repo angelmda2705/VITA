@@ -209,10 +209,11 @@ export function bayMarker(): THREE.Group {
   return g;
 }
 
-export function poster(title: string, color = '#264653'): THREE.Group {
+export function poster(title: string, color = '#264653', star = true): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(rbox(1.6, 1.1, 0.03, 0.02), mat('#fdf6e3'), 0, 0, 0));
   g.add(mesh(new THREE.PlaneGeometry(1.5, 0.28), new THREE.MeshStandardMaterial({ map: signTex(title, color), roughness: 0.6 }), 0, 0.36, 0.02, false));
+  if (!star) return g;
   // Diagrama de estrella de 5 puntos.
   const dot = mat('#e63946');
   for (let i = 0; i < 5; i++) {
