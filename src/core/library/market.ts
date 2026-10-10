@@ -172,6 +172,13 @@ export function registerMarket(reg: Registry): void {
     w.setState(cart, 'total', items.reduce((a, i) => a + Number(i.state.price), 0));
     w.setState(cart, 'count', items.length);
   });
+  /** El carrito contiene al menos `qty` unidades de una categoría. */
+  reg.cond('cartHas', (w, _self, args) => {
+    const n = cartItems(w, String(args.cart))
+      .filter((i) => i.state.cat === args.cat)
+      .reduce((a, i) => a + Number(i.state.qty), 0);
+    return n >= Number(args.qty ?? 1) ? { ok: true } : { ok: false };
+  });
   reg.cond('cartNotEmpty', (w, reg0) => (cartItems(w, reg0.params.cart).length ? { ok: true } : { ok: false, why: 'El carrito está vacío.' }));
   reg.cond('withinBudget', (w, reg0) => {
     const total = cartItems(w, reg0.params.cart).reduce((a, i) => a + Number(i.state.price), 0);
