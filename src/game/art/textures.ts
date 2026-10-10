@@ -362,3 +362,12 @@ export function eyeTex(iris = '#3b2a1a'): THREE.Texture {
     return toTex(c, false);
   });
 }
+
+/** Textura pintada a mano con una función de dibujo (memorizada por clave). */
+export function paintTex(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat = false): THREE.Texture {
+  return memo('paint:' + key, () => {
+    const [c, g] = canvas(w, h);
+    draw(g, w, h);
+    return toTex(c, repeat);
+  });
+}
