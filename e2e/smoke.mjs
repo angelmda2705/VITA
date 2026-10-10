@@ -133,7 +133,8 @@ try {
 
   /** Responde el cuestionario de comprobación con las respuestas correctas. */
   async function answerQuiz() {
-    await page.waitForSelector('text=Preguntas de comprobación', { timeout: 15000 });
+    await page.waitForSelector('.quizq .opt', { timeout: 15000 });
+    await sleep(300);
     const answers = await g(() => window.__VITA.runtime.def.quiz.map((q) => q.answer));
     const qs = await page.$$('.quizq');
     for (let i = 0; i < qs.length; i++) {
