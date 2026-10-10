@@ -30,7 +30,8 @@ Además:
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Windows 10/11, macOS o Linux
+- Node.js 20 o superior (en Windows, instálalo desde https://nodejs.org)
 - Un navegador con WebGL2 (Chrome, Edge, Firefox o Safari recientes)
 
 ## Instalación y ejecución
@@ -66,6 +67,13 @@ Las credenciales **solo viven en el servidor**. El navegador nunca recibe la cla
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...     # o ANTHROPIC_AUTH_TOKEN
 export VITA_MODEL=claude-opus-5-5       # opcional (valor por defecto)
+npm run dev
+```
+
+En Windows (PowerShell):
+
+```powershell
+$env:ANTHROPIC_API_KEY = "sk-ant-..."
 npm run dev
 ```
 
