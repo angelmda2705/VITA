@@ -146,3 +146,39 @@ export const TIRE_MISSION_IDS = [
   'lug_fl_3',
   'lug_fl_4',
 ];
+
+/** Bahía 2 del taller: banco de motor didáctico y estación de bicicletas. */
+export function tallerBay2Instances(): InstanceDef[] {
+  const parts: [string, string, number][] = [
+    ['crankshaft', 'p_crank', 1],
+    ['piston', 'p_piston', 4],
+    ['cylinder_head', 'p_head', 1],
+    ['head_gasket', 'p_gasket', 1],
+    ['camshaft', 'p_cam', 1],
+    ['timing_belt', 'p_belt', 1],
+    ['oil_pan', 'p_pan', 1],
+    ['spark_plugs', 'p_plugs', 1],
+  ];
+  const defs: InstanceDef[] = [
+    { id: 'engine_1', arch: 'engine_stand', loc: w([4.2, 0, -4.3]) },
+    { id: 'shelf_parts', arch: 'parts_shelf', loc: w([1.4, 0, -5.95]) },
+    { id: 'tool_torque', arch: 'shop_tool', name: 'Torquímetro', tags: ['torque_wrench'], loc: { t: 'in', box: 'shelf_parts' } },
+    { id: 'tool_ring', arch: 'shop_tool', name: 'Compresor de anillos', tags: ['ring_compressor'], loc: { t: 'in', box: 'shelf_parts' } },
+    { id: 'tool_oilcan', arch: 'shop_tool', name: 'Aceitera de ensamble', tags: ['oil_can'], loc: { t: 'in', box: 'shelf_parts' } },
+    { id: 'bike_1', arch: 'bicycle', loc: w([2.6, 0, 4.2], Math.PI / 2) },
+    { id: 'bike_wheel_r', arch: 'bike_wheel', loc: { t: 'slot', slot: 'bike_1' }, params: { bike: 'bike_1', tube: 'bike_tube_1' } },
+    { id: 'bike_tube_1', arch: 'bike_tube', loc: { t: 'in', box: 'bike_wheel_r' } },
+    { id: 'tub_1', arch: 'water_tub', loc: w([0.6, 0, 5.4]) },
+    { id: 'bike_crate', arch: 'parts_shelf', name: 'Caja de herramientas de bici', loc: w([4.6, 0, 5.6], Math.PI) },
+    { id: 'tool_pump', arch: 'shop_tool', name: 'Bomba de piso con manómetro', tags: ['pump'], loc: { t: 'in', box: 'bike_crate' } },
+    { id: 'tool_levers', arch: 'shop_tool', name: 'Desmontadores de llanta', tags: ['tire_lever'], loc: { t: 'in', box: 'bike_crate' } },
+    { id: 'tool_patch', arch: 'shop_tool', name: 'Kit de parches (lija, pegamento y parches)', tags: ['patch_kit'], loc: { t: 'in', box: 'bike_crate' } },
+  ];
+  for (const [tag, id, n] of parts) {
+    for (let i = 0; i < n; i++) defs.push({ id: n > 1 ? `${id}_${i + 1}` : id, arch: 'part_' + tag, loc: { t: 'in', box: 'shelf_parts' } });
+  }
+  return defs;
+}
+
+export const ENGINE_MISSION_IDS = ['engine_1', 'shelf_parts', 'tool_torque', 'tool_ring', 'tool_oilcan', 'p_crank', 'p_piston_1', 'p_piston_2', 'p_piston_3', 'p_piston_4', 'p_head', 'p_gasket', 'p_cam', 'p_belt', 'p_pan', 'p_plugs'];
+export const BIKE_MISSION_IDS = ['bike_1', 'bike_wheel_r', 'bike_tube_1', 'tub_1', 'bike_crate', 'tool_pump', 'tool_levers', 'tool_patch'];
