@@ -221,7 +221,7 @@ export const workshopArchetypes: Archetype[] = [
         id: 'check_pressure',
         label: 'Medir presión con el manómetro',
         visible: { st: 'self', key: 'flat', eq: false },
-        requires: [{ equipped: 'gauge', why: 'Necesitas el manómetro (medidor de presión) en la mano.', err: 'tool' }],
+        requires: [{ fn: 'reachable' }, { equipped: 'gauge', why: 'Necesitas el manómetro (medidor de presión) en la mano.', err: 'tool' }],
         effects: [{ set: 'self', key: 'pressureChecked', value: true }],
         anim: 'inspect',
         sfx: 'hiss',

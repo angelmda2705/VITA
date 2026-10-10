@@ -8,7 +8,7 @@
  *  - Al retirar la sartén del fuego, el calor residual sigue cocinando.
  * Son reglas didácticas, no un modelo científico exacto.
  */
-import type { Archetype, StateMap } from '../sim/types';
+import type { Archetype, Cond, StateMap } from '../sim/types';
 import type { Registry, World } from '../sim/World';
 import { examine, openable, pickable, socketPlace, storable } from './components';
 
@@ -117,7 +117,7 @@ export function rateScrambledEggs(s: StateMap): DishRating {
   return { quality: q, label, notes, safe };
 }
 
-const panFood = { any: [{ st: 'held', key: 'eggs', gt: 0 }, { st: 'held', key: 'veg', gt: 0 }] } as const;
+const panFood: Cond = { any: [{ st: 'held', key: 'eggs', gt: 0 }, { st: 'held', key: 'veg', gt: 0 }] };
 
 export const kitchenArchetypes: Archetype[] = [
   {
