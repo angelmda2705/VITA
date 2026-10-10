@@ -1,0 +1,12 @@
+import { World } from '../sim/World';
+import { createRegistry } from '../library';
+import { tallerInstances } from './taller';
+import { cocinaInstances } from './cocina';
+
+export function createWorld(): World {
+  const w = new World(createRegistry());
+  w.add({ id: 'player', arch: 'player', loc: { t: 'world', scene: 'ciudad', p: [0, 0, 0] } });
+  w.addAll(tallerInstances());
+  w.addAll(cocinaInstances());
+  return w;
+}
