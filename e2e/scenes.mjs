@@ -13,7 +13,7 @@ try {
     window.__VITA.settings.quality = 'low';
     window.__VITA.applySettings();
   });
-  await page.click('text=Nueva partida');
+  await page.click('text=Explorar todos los oficios');
   await sleep(1500);
   for (const id of ['taller', 'casa', 'super', 'fabrica', 'auxilios', 'electronica', 'negocios']) {
     await g((s) => window.__VITA.enterScene(s, undefined, undefined, true), id);

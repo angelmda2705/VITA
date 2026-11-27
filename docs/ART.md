@@ -1,5 +1,19 @@
 # Dirección artística
 
+## Versión profesional (taller y cambio de llanta)
+
+La experiencia principal pasó de un estilo de juguete a un **simulador realista**:
+
+- **Iluminación real:** HDRI de un taller automotriz (Poly Haven, CC0) como iluminación indirecta y reflejos; luminarias fluorescentes con luces de área; sombras suaves; oclusión ambiental (GTAO) y respuesta tonal fotográfica (AgX).
+- **Materiales PBR reales:** piso de concreto de taller y muros de yeso pintado con mapas de color, normales, rugosidad y oclusión.
+- **Objetos fotoescaneados:** 20 modelos CC0 (caja de herramientas, estantes, tambos, llantas usadas, extintores, llaves, carritos…). Ver `public/assets/CREDITS.md`.
+- **Auto VITA-1 modelado por secciones** (técnica de "loft" como en el modelado automotriz): superficies continuas, pintura con barniz (clearcoat), cristales, faros, y una **rueda detallada** con dibujo, leyenda en el costado, rin de aleación de 5 rayos dobles, disco de freno, caliper y espárragos.
+- **Interfaz de producto:** tipografía Manrope/Inter, portada con recorrido cinematográfico del taller, introducción en 3 pasos y reporte de evaluación con anillo de puntuación.
+
+**Pendiente para la siguiente iteración:** los personajes siguen siendo estilizados (cápsulas). Para igualar el realismo del taller se recomienda el paquete CC0 *Universal Base Characters* + *Universal Animation Library* de Quaternius (ver LIMITATIONS.md: hay que descargarlo a mano desde itch.io). Las demás experiencias (cocina, casa, súper, etc.) conservan el estilo anterior hasta que se migren al mismo estándar.
+
+
+
 **Objetivo:** un 3D estilizado, vibrante y coherente. Formas redondeadas, paleta saturada pero armonizada, personajes expresivos (ojos grandes, cejas, gestos), vegetación estilizada e iluminación cálida.
 
 ## Cómo se logra sin recursos externos

@@ -762,6 +762,7 @@ export class Panels {
         h('h3', null, 'Controles'),
         range('Sensibilidad del ratón', s.sensitivity, 0.3, 2.5, 0.1, (v) => (s.sensitivity = v)),
         check('Invertir eje vertical', s.invertY, (v) => (s.invertY = v)),
+        check('Usar las herramientas con gestos (girar la llave, dar par). Desactívalo para elegir acciones con un clic.', s.gestures !== false, (v) => (s.gestures = v)),
         h('details', null, h('summary', { style: { cursor: 'pointer', margin: '6px 0' } }, 'Reasignar teclas'), keys, h('button', { class: 'btn small', style: { marginTop: '6px' }, onclick: () => ((s.bindings = { ...DEFAULT_BINDINGS }), apply(), renderKeys()) }, 'Restablecer teclas')),
         h('h3', null, 'Accesibilidad'),
         range('Tamaño del texto', s.textScale, 0.8, 1.6, 0.1, (v) => (s.textScale = v)),

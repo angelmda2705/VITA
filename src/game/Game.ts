@@ -3,6 +3,10 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { assetsIdle, initAssets } from './art/assets';
+import { GestureController } from './Gesture';
+import { TALLER } from '../core/scenes/taller';
 import { ACTIVITIES, activityById } from '../core/activities';
 import { ActivityRuntime } from '../core/activities/ActivityRuntime';
 import type { ActivityDef, Evaluation, Mode } from '../core/activities/types';
@@ -46,6 +50,8 @@ export interface Settings {
   level: Verbosity;
   useAI: boolean;
   showLabels: boolean;
+  /** Realizar las acciones de herramienta con gestos medidos (girar, bombear, dar par). */
+  gestures: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -62,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   level: 'intermedio',
   useAI: true,
   showLabels: true,
+  gestures: true,
 };
 
 const SETTINGS_KEY = 'vita.settings.v1';
@@ -105,6 +112,10 @@ export class Game {
   private composer!: EffectComposer;
   private renderPass!: RenderPass;
   private bloom!: UnrealBloomPass;
+  private gtao: GTAOPass | null = null;
+  readonly gesture: GestureController;
+  private gestureSpin: { id: string; rad: number } | null = null;
+  private gestureSfxDeg = 0;
   readonly input: Input;
   readonly rig: CameraRig;
   readonly player = new Player();
@@ -152,6 +163,21 @@ export class Game {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    initAssets(this.renderer);
+    this.gesture = new GestureController(document.body);
+    this.gesture.onTurn = (deg, def) => {
+      if (deg - this.gestureSfxDeg >= 30) {
+        this.gestureSfxDeg = deg;
+        this.audio.sfx(def.kind === 'crank' ? 'jack' : 'ratchet');
+        this.player.act('crank', 0.4);
+      }
+      if (this.gestureSpin) this.gestureSpin.rad = ((def.dir === 'cw' ? -1 : 1) * deg * Math.PI) / 180;
+    };
+    const gestureKeys = (down: boolean) => (e: KeyboardEvent) => {
+      if (this.gesture.active && this.gesture.key(down, e.code, 1 / 60)) e.preventDefault();
+    };
+    window.addEventListener('keydown', gestureKeys(true));
+    window.addEventListener('keyup', gestureKeys(false));
     this.input = new Input(canvas);
     this.rig = new CameraRig(this.camera);
     this.loadSettings();
@@ -196,8 +222,8 @@ export class Game {
     onProgress(0.85, 'Cargando el motor de objetos…');
     this.newWorld();
     this.applySettings();
-    const sp = citySpawn(null);
-    this.enterScene('ciudad', [sp.x, 0, sp.z], sp.yaw, true);
+    // El menú se muestra sobre el taller real (recorrido de cámara alrededor del auto).
+    this.enterScene('taller', undefined, undefined, true);
     this.renderer.info.autoReset = false;
     onProgress(1, 'Listo');
     this.running = true;
@@ -209,6 +235,12 @@ export class Game {
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.cityScene, this.camera);
     this.composer.addPass(this.renderPass);
+    // Oclusión ambiental (sombras de contacto) para los interiores realistas.
+    this.gtao = new GTAOPass(this.cityScene, this.camera, window.innerWidth, window.innerHeight);
+    this.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1, scale: 1 });
+    this.gtao.blendIntensity = 0.85;
+    this.gtao.enabled = false;
+    this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.32, 0.55, 0.88);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -246,6 +278,20 @@ export class Game {
     this.enterScene('ciudad', [sp.x, 0, sp.z], sp.yaw, true);
     this.setPaused(false);
     this.ui.toast('Bienvenido a VITA. Camina con WASD, mira con el ratón y acércate a las puertas brillantes. Pulsa H para hablar con el instructor.', 'info', 7000);
+    this.save(true);
+  }
+
+  /** Inicio directo de la experiencia principal: el taller y el cambio de llanta guiado. */
+  startFlagship(): void {
+    this.menuCam = false;
+    this.runtime?.dispose();
+    this.runtime = null;
+    this.newWorld();
+    this.profile = new Profile(emptyProfile());
+    this.generated = [];
+    this.hour = 9;
+    this.enterScene('taller', [-0.6, 0, 3.6], Math.PI * 0.85, true);
+    this.setPaused(false);
     this.save(true);
   }
 
@@ -294,6 +340,13 @@ export class Game {
       this.area = area;
       this.env.setOutdoor(area.outdoor);
       this.renderPass.scene = area.scene;
+      if (this.gtao) {
+        this.gtao.scene = area.scene;
+        this.gtao.enabled = !area.outdoor && this.settings.quality !== 'low' && area.id === 'taller';
+      }
+      // Interiores realistas: respuesta tonal fotográfica (AgX). La ciudad conserva su estilo.
+      this.renderer.toneMapping = area.id === 'taller' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = area.id === 'taller' ? 1.1 : 1.05;
       area.scene.add(this.player.root);
       area.scene.add(this.interaction.marker);
       this.world.setState('player', 'scene', id);
@@ -359,7 +412,14 @@ export class Game {
     (this.city?.water.material as THREE.ShaderMaterial).uniforms.time.value += dt;
     (this.city?.water.material as THREE.ShaderMaterial).uniforms.night.value = this.env.night;
     for (const p of this.city?.lightPools ?? []) (p.material as THREE.MeshBasicMaterial).opacity = this.env.night * 0.55;
-    if (this.menuCam) {
+    if (this.menuCam && this.area.id === 'taller') {
+      // Recorrido cinematográfico lento alrededor del auto de práctica.
+      const t = this.clock.elapsedTime * 0.12;
+      const C = TALLER.car.p;
+      this.camera.position.set(C[0] + Math.cos(t) * 5.2, 1.35 + Math.sin(t * 0.7) * 0.25, C[2] + Math.sin(t) * 5.2);
+      this.camera.lookAt(C[0] + 0.6, 0.75, C[2]);
+      this.area.interior?.update?.(dt, this.clock.elapsedTime);
+    } else if (this.menuCam) {
       // Recorrido aéreo lento sobre la avenida y la plaza.
       const t = this.clock.elapsedTime * 0.05;
       const c = new THREE.Vector3(-40 + Math.sin(t) * 30, 0, 0);
@@ -374,7 +434,8 @@ export class Game {
 
   private update(dt: number): void {
     const inp = this.input;
-    inp.uiCapture = this.ui.capturesInput();
+    inp.uiCapture = this.ui.capturesInput() || this.gesture.active;
+    this.gesture.update(dt);
     // Tiempo del día.
     this.hour = (this.hour + (dt * this.settings.timeScale) / 60) % 24;
     this.world.setState('player', 'hour', Math.floor(this.hour));
@@ -392,6 +453,10 @@ export class Game {
     this.world.tick(dt);
     this.runtime?.update();
     this.views.sync(dt);
+    if (this.gestureSpin) {
+      const v = this.views.views.get(this.gestureSpin.id);
+      if (v) v.obj.rotation.x += this.gestureSpin.rad;
+    }
     this.interaction.focusIds = new Set(this.runtime && this.runtime.mode === 'guided' ? this.runtime.current()?.focus ?? [] : []);
     this.interaction.update(dt, this.closeUp && this.mouseOverCanvas ? this.mouse : null, this.closeUp);
     this.life?.update(dt, this.hour, this.player.pos, this.city!.collision, this.area.outdoor);
@@ -546,10 +611,36 @@ export class Game {
   }
 
   /** Ejecuta una acción en la simulación y la representa (animación, sonido, mensajes). */
-  perform(instId: string, actionId: string, choice?: string): ActionResult {
+  perform(instId: string, actionId: string, choice?: string, input?: number): ActionResult {
     const inst = this.world.get(instId)!;
     const def = this.world.archOf(inst).actions.find((a) => a.id === actionId);
-    const res = this.world.perform(instId, actionId, choice ? { choice } : {});
+    // Acciones con gesto: si las reglas lo permiten, el usuario las realiza con la mano (medido).
+    if (def?.gesture && input === undefined && this.settings.gestures && !this.gesture.active) {
+      const avail = this.world.actionsFor(instId).find((a) => a.def.id === actionId);
+      const guard = this.world.guard?.(this.world, inst, def);
+      if (avail?.enabled && !guard?.block) {
+        this.gestureSpin = { id: instId, rad: 0 };
+        this.gestureSfxDeg = 0;
+        const v0 = this.views.views.get(instId);
+        if (v0) {
+          const p = v0.focusPoint(new THREE.Vector3());
+          this.player.faceTowards(p.x, p.z);
+        }
+        this.gesture.start(
+          def.gesture,
+          (r) => {
+            this.gestureSpin = null;
+            this.perform(instId, actionId, choice, r.value);
+          },
+          () => {
+            this.gestureSpin = null;
+            this.ui.toast('Gesto cancelado.', 'info', 1500);
+          },
+        );
+        return { ok: false, code: 'needs_choice', message: def.gesture.prompt, events: [] };
+      }
+    }
+    const res = this.world.perform(instId, actionId, { ...(choice ? { choice } : {}), ...(input !== undefined ? { input } : {}) });
     if (res.code === 'needs_choice' && res.choice) {
       this.ui.showChoice(inst.name, res.choice as ChoiceDef, (opt) => this.perform(instId, actionId, opt));
       return res;
@@ -857,11 +948,17 @@ export class Game {
     const q = s.quality;
     this.renderer.shadowMap.enabled = q !== 'low';
     this.bloom.enabled = q !== 'low';
+    if (this.gtao) this.gtao.enabled = q !== 'low' && this.area?.id === 'taller';
     if (this.env) this.env.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048);
     document.documentElement.style.setProperty('--text-scale', String(s.textScale));
     document.body.classList.toggle('high-contrast', s.highContrast);
     document.body.classList.toggle('reduce-motion', s.reduceMotion);
     this.resize();
+  }
+
+  /** Espera a que terminen de cargar los modelos y texturas (pruebas y capturas). */
+  assetsReady(): Promise<void> {
+    return assetsIdle();
   }
 
   /** Información de depuración y para pruebas automatizadas. */

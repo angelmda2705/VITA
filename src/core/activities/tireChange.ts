@@ -1,3 +1,4 @@
+import { LUG_TORQUE } from '../library/workshop';
 import { TIRE_MISSION_IDS } from '../scenes/taller';
 import type { ActivityDef } from './types';
 
@@ -14,6 +15,19 @@ export const tireChange: ActivityDef = {
   difficulty: 2,
   estMinutes: 12,
   resetIds: TIRE_MISSION_IDS,
+  /** Resultado medido: el par real aplicado a cada birlo con el gesto de la llave. */
+  outcome: (w) => {
+    const lugs = w.withTag('lug:fl');
+    if (!lugs.every((l) => l.state.state === 'torqued')) return null;
+    const vals = lugs.map((l) => Number(l.state.torqueNm ?? LUG_TORQUE.spec));
+    const over = vals.filter((v) => v > LUG_TORQUE.max).length;
+    const avgDev = vals.reduce((a, v) => a + Math.abs(v - LUG_TORQUE.spec), 0) / vals.length;
+    const quality = Math.max(0, Math.round(100 - over * 15 - Math.max(0, avgDev - 5) * 1.5));
+    const details = [`Par aplicado: ${vals.map((v) => Math.round(v)).join(', ')} N·m (especificación ${LUG_TORQUE.min}–${LUG_TORQUE.max} N·m).`];
+    if (over) details.push(`${over} birlo(s) con exceso de par: el exceso estira los espárragos y puede deformar el disco.`);
+    else details.push('Todos los birlos quedaron dentro de la especificación.');
+    return { label: over ? 'Apriete con exceso' : avgDev <= 6 ? 'Apriete preciso' : 'Apriete correcto', quality, details };
+  },
   playerSetup: { gloves: false },
   skills: ['auto.herramientas', 'auto.seguridad', 'auto.componentes', 'auto.desmontaje', 'auto.elevacion', 'auto.montaje', 'auto.inspeccion'],
   uses: ['training_car', 'wheel', 'hub', 'lug_nut', 'scissor_jack', 'lift_point', 'wheel_chock', 'lug_wrench', 'tire_gauge', 'car_trunk', 'tool_rack'],

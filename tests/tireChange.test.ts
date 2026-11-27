@@ -216,3 +216,28 @@ describe('Misión: cambiar una llanta', () => {
     expect(rt2.steps.hazards.done).toBe(true);
   });
 });
+
+describe('Par de apriete medido (gesto de la llave)', () => {
+  it('un par insuficiente se rechaza; el exceso se acepta pero baja la calidad del resultado', async () => {
+    const { ActivityRuntime } = await import('../src/core/activities/ActivityRuntime');
+    const { tireChange } = await import('../src/core/activities/tireChange');
+    const { createWorld } = await import('../src/core/scenes');
+    const w = createWorld();
+    const rt = new ActivityRuntime(tireChange, w, 'practice');
+    rt.start();
+    for (const l of w.withTag('lug:fl')) w.setState(l, 'state', 'snug');
+    ok(w, 'trunk_1', 'open');
+    ok(w, 'wrench_1', 'pickup');
+    const low = w.perform('lug_fl_0', 'torque', { input: 70 });
+    expect(low.ok).toBe(false);
+    expect(low.mistake?.type).toBe('physics');
+    expect(low.message).toMatch(/70 N·m/);
+    const seq = [0, 2, 4, 1, 3];
+    const vals = [110, 112, 150, 108, 111];
+    seq.forEach((i, k) => expect(w.perform(`lug_fl_${i}`, 'torque', { input: vals[k] }).ok).toBe(true));
+    expect(w.get('lug_fl_4')!.state.overTorque).toBe(true);
+    const out = tireChange.outcome!(w)!;
+    expect(out.quality).toBeLessThan(90);
+    expect(out.details.join(' ')).toMatch(/exceso/);
+  });
+});

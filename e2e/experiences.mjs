@@ -57,7 +57,7 @@ try {
     window.__VITA.settings.quality = 'low';
     window.__VITA.applySettings();
   });
-  await page.click('text=Nueva partida');
+  await page.click('text=Explorar todos los oficios');
   await sleep(1500);
   for (const [id, pos, steps] of RUNS) {
     await g((a) => window.__VITA.startActivity(a, 'guided'), id);

@@ -3,11 +3,13 @@ import { COCINA } from '../../core/scenes/cocina';
 import { TALLER } from '../../core/scenes/taller';
 import { box, cyl, mesh, rbox, sphere, StaticBatcher } from '../art/geo';
 import { glowMat, mat } from '../art/materials';
-import { concreteTex, papelPicadoTex, signTex, tileTex, woodTex } from '../art/textures';
+import { papelPicadoTex, signTex, tileTex, woodTex } from '../art/textures';
 import { Character, LOOKS } from '../models/character';
 import { baseCabinet, pot } from '../models/propsKitchen';
-import { compressor, magTray, oilDrum, shopLamp, tireStack, toolChest, twoPostLift, workbench } from '../models/propsShop';
+import { compressor, magTray, twoPostLift, workbench } from '../models/propsShop';
 import { CollisionWorld } from './Collision';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { applyEnvironment, pbrMaterial, placeModel } from '../art/assets';
 
 export interface InteriorBuild {
   id: string;
@@ -100,112 +102,153 @@ export function lights(scene: THREE.Scene, size: { w: number; d: number; h: numb
 
 export function buildTaller(): InteriorBuild {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#2b2f3a');
+  scene.background = new THREE.Color('#1c1f24');
   const col = new CollisionWorld();
   const S = TALLER.size;
-  const floorT = concreteTex('#b8bcc4').clone();
-  floorT.needsUpdate = true;
-  const b = shell(scene, col, S, new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.75, metalness: 0.05 }), '#e9edf2', 8, { ceiling: '#cfd6de' });
+  // Piso de concreto real (PBR) y muros de yeso pintado; iluminación indirecta de un taller real (HDRI).
+  const floorM = pbrMaterial('garage_floor', [S.w / 2.5, S.d / 2.5], { envIntensity: 0.8 });
+  const b = shell(scene, col, S, floorM, '#d9dde2', 8, { ceiling: '#8d939b', trim: '#3d4249' });
+  applyEnvironment(scene, 'autoshop_01', 0.55);
+  const wallM = pbrMaterial('painted_plaster_wall', [6, 2], { color: '#e6e9ed', normalScale: 0.6 });
   const M = (x: number, y: number, z: number, ry = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
-
-  // Franja de color en muros y marcas de bahía en el piso.
-  const orange = mat('#ff7a3d');
-  b.add(box(S.w, 0.6, 0.02), orange, M(0, 1.2, -S.d / 2 + 0.02));
-  b.add(box(0.02, 0.6, S.d), orange, M(-S.w / 2 + 0.02, 1.2, 0));
-  b.add(box(0.02, 0.6, S.d), orange, M(S.w / 2 - 0.02, 1.2, 0));
-  const yellow = mat('#ffd166', { rough: 0.6 });
+  // Revestimiento de muros con textura real y zoclo gris oscuro de 1.2 m (lavable, típico de taller).
+  const wallPanel = (w: number, x: number, z: number, ry: number) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, S.h - 1.2), wallM);
+    p.position.set(x, 1.2 + (S.h - 1.2) / 2, z);
+    p.rotation.y = ry;
+    p.receiveShadow = true;
+    scene.add(p);
+    const low = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.2), new THREE.MeshStandardMaterial({ color: '#3d4249', roughness: 0.55, metalness: 0.1 }));
+    low.position.set(x, 0.6, z);
+    low.rotation.y = ry;
+    low.receiveShadow = true;
+    scene.add(low);
+  };
+  wallPanel(S.w, 0, -S.d / 2 + 0.01, 0);
+  wallPanel(S.d, -S.w / 2 + 0.01, 0, Math.PI / 2);
+  wallPanel(S.d, S.w / 2 - 0.01, 0, -Math.PI / 2);
+  const yellow = new THREE.MeshStandardMaterial({ color: '#f2c94c', roughness: 0.6 });
   const C = TALLER.car.p;
-  for (const s of [-1, 1]) b.add(box(0.12, 0.01, 6.2), yellow, M(C[0] + s * 1.75, 0.005, C[2]), false);
-  b.add(box(3.62, 0.01, 0.12), yellow, M(C[0], 0.005, C[2] - 3.05), false);
-  b.add(box(3.62, 0.01, 0.12), yellow, M(C[0], 0.005, C[2] + 3.05), false);
-  for (const s of [-1, 1]) b.add(box(0.12, 0.01, 6.2), yellow, M(4 + s * 1.75, 0.005, -0.5), false);
-  // Rampa inclinada (opción insegura de la evaluación) y fosa de lavado.
-  const ramp = new THREE.Mesh(box(3, 0.4, 4), mat('#8d99ae'));
-  ramp.position.set(6.6, 0.12, 4.1);
-  ramp.rotation.x = -0.08;
-  ramp.receiveShadow = ramp.castShadow = true;
-  scene.add(ramp);
-  col.addBox(5.1, 2.1, 8.1, 6.1, 0, 0.4);
-  b.add(box(2.2, 0.02, 1.2), mat('#2a6f97', { rough: 0.1, metal: 0.3 }), M(-6.6, 0.01, 5.2), false);
-  const wet = signTex('PISO MOJADO', '#ffd166', '#2b2d42', 512, 192);
-  const cone = new THREE.Group();
-  cone.add(mesh(new THREE.ConeGeometry(0.18, 0.5, 4), mat('#ffd166'), 0, 0.25, 0));
-  cone.add(mesh(new THREE.PlaneGeometry(0.3, 0.12), new THREE.MeshStandardMaterial({ map: wet }), 0, 0.22, 0.1, false));
-  cone.position.set(-5.4, 0, 5.3);
-  b.addObject(cone);
+  // Marcas de bahía pintadas en el piso.
+  const line = (w: number, d: number, x: number, z: number) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), yellow);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.004, z);
+    m.receiveShadow = true;
+    scene.add(m);
+  };
+  for (const s of [-1, 1]) line(0.1, 6.2, C[0] + s * 1.9, C[2]);
+  line(3.9, 0.1, C[0], C[2] - 3.05);
+  line(3.9, 0.1, C[0], C[2] + 3.05);
+  for (const s of [-1, 1]) line(0.1, 6.2, 4 + s * 1.75, -0.5);
+  // Vigas del techo.
+  const beam = new THREE.MeshStandardMaterial({ color: '#4a5059', roughness: 0.5, metalness: 0.6 });
+  for (let i = -2; i <= 2; i++) b.add(box(0.2, 0.35, S.d), beam, M(i * 4, S.h - 0.2, 0));
 
-  // Equipamiento.
+  // Equipamiento fotoescaneado (Poly Haven, CC0).
+  const props = new THREE.Group();
+  scene.add(props);
   const wb = workbench();
   wb.position.set(8.2, 0, -1.5);
   wb.rotation.y = -Math.PI / 2;
   b.addObject(wb);
   col.addBox(7.7, -2.8, 9, -0.2, 0, 1.1);
-  const ts = tireStack(5);
-  ts.position.set(7.6, 0, -5.4);
-  b.addObject(ts);
-  col.addCircle(7.6, -5.4, 0.45);
-  const ts2 = tireStack(3);
-  ts2.position.set(6.7, 0, -5.6);
-  b.addObject(ts2);
-  col.addCircle(6.7, -5.6, 0.45);
-  for (const [x, z, c] of [
-    [8.3, 1.2, '#1d3557'],
-    [8.3, 1.9, '#e63946'],
-  ] as [number, number, string][]) {
-    const d = oilDrum(c);
-    d.position.set(x, 0, z);
-    b.addObject(d);
+  placeModel(props, 'metal_tool_chest', 8.25, 1.15, -2.2, -Math.PI / 2);
+  placeModel(props, 'metal_toolbox', 8.3, 1.08, -0.8, -Math.PI / 2 - 0.3);
+  placeModel(props, 'combination_wrench', 8.0, 1.07, -1.4, 0.4);
+  placeModel(props, 'ratchet_wrench', 8.1, 1.09, -1.1, 0, 1).rotation.z = Math.PI / 2;
+  placeModel(props, 'measuring_tape_01', 8.0, 1.06, -0.4, 1.2);
+  placeModel(props, 'garden_gloves_01', 8.05, 1.06, -2.6, 0.5);
+  // Estantería metálica con cajas, latas de aceite y cajas plásticas.
+  for (const [x, z, ry] of [
+    [-6.4, -6.0, 0],
+    [-8.85, -3.9, Math.PI / 2],
+  ] as [number, number, number][]) {
+    placeModel(props, 'steel_frame_shelves_01', x, 0, z, ry, 0.1);
+    const along = (d: number) => (ry === 0 ? [x + d, z] : [x, z + d]);
+    const [ax, az] = along(-0.3);
+    placeModel(props, 'cardboard_box_01', ax, 0.62, az, ry + 0.1);
+    const [bx, bz] = along(0.25);
+    placeModel(props, 'oil_tin', bx, 1.02, bz, ry);
+    const [cx, cz] = along(0.38);
+    placeModel(props, 'oil_tin', cx, 1.02, cz, ry + 0.4);
+    const [dx, dz] = along(-0.2);
+    placeModel(props, 'plastic_crate_01', dx, 1.4, dz, ry + Math.PI / 2);
+    col.addBox(Math.min(x - 0.6, x - 0.3), Math.min(z - 0.3, z - 0.6), Math.max(x + 0.6, x + 0.3), Math.max(z + 0.3, z + 0.6));
+  }
+  // Llantas usadas apiladas, tambos de aceite y bidones.
+  for (let i = 0; i < 4; i++) {
+    const t = placeModel(props, 'old_tyre', 7.6, 0.08 + i * 0.16, -5.4, 0);
+    t.rotation.x = Math.PI / 2;
+    t.rotation.z = i * 0.7;
+  }
+  col.addCircle(7.6, -5.4, 0.4);
+  for (let i = 0; i < 2; i++) {
+    const t = placeModel(props, 'old_tyre', 6.75, 0.08 + i * 0.16, -5.6, 0);
+    t.rotation.x = Math.PI / 2;
+  }
+  col.addCircle(6.75, -5.6, 0.4);
+  for (const [x, z] of [
+    [8.3, 1.2],
+    [8.3, 1.85],
+  ]) {
+    placeModel(props, 'Barrel_01', x, 0, z, x * z);
     col.addCircle(x, z, 0.32);
   }
+  placeModel(props, 'metal_jerrycan', 8.5, 0, 2.5, -Math.PI / 2);
+  placeModel(props, 'small_oil_can_01', 8.1, 0.89, 1.2, 0.3);
+  placeModel(props, 'lubricant_spray', 8.15, 1.07, -0.2, 0);
+  placeModel(props, 'hand_truck', -8.6, 0, 1.8, Math.PI / 2 + 0.3);
+  col.addCircle(-8.6, 1.8, 0.35);
+  placeModel(props, 'industrial_storage_cart', -8.35, 0, -0.2, Math.PI / 2);
+  col.addBox(-8.95, -1.0, -7.8, 0.6);
+  placeModel(props, 'korean_fire_extinguisher_01', -S.w / 2 + 0.25, 0, 4.6, Math.PI / 2);
+  placeModel(props, 'korean_fire_extinguisher_01', S.w / 2 - 0.25, 0, 4.6, -Math.PI / 2);
   const cp = compressor();
   cp.position.set(-8.2, 0, 3.6);
   cp.rotation.y = Math.PI / 2;
   b.addObject(cp);
   col.addBox(-8.8, 3, -7.6, 4.2);
-  const tc = toolChest();
-  tc.position.set(-8.4, 0, -4.6);
-  tc.rotation.y = Math.PI / 2;
-  b.addObject(tc);
-  col.addBox(-8.9, -5.1, -7.9, -4.1);
   const lift = twoPostLift();
   lift.position.set(4, 0, -0.5);
   b.addObject(lift);
   col.addCircle(2.4, -0.5, 0.35);
   col.addCircle(5.6, -0.5, 0.35);
-  // Lámparas y señalización.
+  // Luminarias fluorescentes reales con luz de área (iluminación uniforme y suave, como en un taller).
+  RectAreaLightUniformsLib.init();
   for (const [x, z] of [
-    [-3.2, -2.5],
-    [-3.2, 2.5],
-    [4, -2.5],
-    [4, 2.5],
+    [-3.2, -2.2],
+    [-3.2, 2.2],
+    [4, -2.2],
+    [4, 2.2],
   ]) {
-    const l = shopLamp();
-    l.position.set(x, S.h - 0.4, z);
-    b.addObject(l);
+    placeModel(props, 'mounted_fluorescent_lights', x, S.h - 0.45, z, Math.PI / 2, 1.8, 'mounted_fluorescent_lights_d');
+    const ra = new THREE.RectAreaLight('#f4f8ff', 6, 1.6, 0.25);
+    ra.position.set(x, S.h - 0.5, z);
+    ra.lookAt(x, 0, z);
+    scene.add(ra);
   }
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), new THREE.MeshStandardMaterial({ map: signTex('TALLER MECÁNICO VITA', '#264653'), emissive: '#ffffff', emissiveMap: signTex('TALLER MECÁNICO VITA', '#264653'), emissiveIntensity: 0.2 }));
-  logo.position.set(4, 3.6, -S.d / 2 + 0.03);
+  // Letreros.
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), new THREE.MeshStandardMaterial({ map: signTex('TALLER MECÁNICO VITA', '#264653'), emissive: '#ffffff', emissiveMap: signTex('TALLER MECÁNICO VITA', '#264653'), emissiveIntensity: 0.15 }));
+  logo.position.set(-3.2, 3.6, -S.d / 2 + 0.03);
   scene.add(logo);
-  const safety = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), new THREE.MeshStandardMaterial({ map: signTex('SEGURIDAD ANTE TODO', '#e63946') }));
+  const safety = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), new THREE.MeshStandardMaterial({ map: signTex('SEGURIDAD ANTE TODO', '#c1121f') }));
   safety.position.set(-S.w / 2 + 0.03, 2.6, 2);
   safety.rotation.y = Math.PI / 2;
   scene.add(safety);
-  // Colisión del auto didáctico.
-  col.addBox(C[0] - 0.92, C[2] - 1.98, C[0] + 0.92, C[2] + 1.98, 0, 1.5);
-  col.addCircle(TALLER.car.p[0], TALLER.car.p[2] + 4.2, 0.01);
-  // Instructor: colisión.
+  // Colisión del auto didáctico, instructor y tablero de herramientas.
+  col.addBox(C[0] - 0.92, C[2] - 2.05, C[0] + 0.92, C[2] + 2.05, 0, 1.5);
   col.addCircle(0.6, 1.2, 0.35);
+  col.addBox(-S.w / 2, -3.5, -S.w / 2 + 0.4, -0.9, 0, 2.2);
   // Bahía 2: banco de motor, estante de refacciones y estación de bicicletas.
   col.addCircle(4.2, -4.3, 0.6);
   col.addBox(0.55, -6.3, 2.25, -5.65);
   col.addBox(2.0, 3.85, 3.25, 4.55);
   col.addCircle(1.5, 3.0, 0.4);
   col.addBox(3.6, 5.0, 4.6, 5.6);
-  const bay2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshStandardMaterial({ map: signTex('BAHÍA 2 · MOTORES Y BICIS', '#e63946') }));
+  const bay2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshStandardMaterial({ map: signTex('BAHÍA 2 · MOTORES Y BICIS', '#c1121f') }));
   bay2.position.set(4.2, 2.6, -S.d / 2 + 0.03);
   scene.add(bay2);
-  // Tablero de herramientas en la pared (instancia "rack_1").
-  col.addBox(-S.w / 2, -3.5, -S.w / 2 + 0.4, -0.9, 0, 2.2);
   scene.add(b.build());
 
   // Charola magnética (ancla de birlos retirados).
@@ -213,11 +256,22 @@ export function buildTaller(): InteriorBuild {
   tray.position.set(C[0] - 1.25, 0.01, C[2] - 1.7);
   scene.add(tray);
 
-  lights(scene, S, '#fff1dc', 1.5, [
-    [-3.2, S.h - 0.6, -2.5],
-    [-3.2, S.h - 0.6, 2.5],
-    [4, S.h - 0.6, 0],
-  ], 6);
+  // Luz principal con sombras suaves (simula la luz del portón abierto) y relleno tenue.
+  scene.add(new THREE.HemisphereLight('#e8eef7', '#4a4540', 0.35));
+  const key = new THREE.DirectionalLight('#fff4e6', 1.6);
+  key.position.set(2, 9, 8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  const sc = key.shadow.camera;
+  sc.left = -S.w / 2 - 1;
+  sc.right = S.w / 2 + 1;
+  sc.top = S.d / 2 + 1;
+  sc.bottom = -S.d / 2 - 1;
+  sc.far = 30;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.03;
+  key.shadow.radius = 4;
+  scene.add(key, key.target);
 
   // Mecánico ayudante trabajando en la bahía 2 (ambientación).
   const helper = new Character({ ...LOOKS.neto, top: '#2a6f97', outfit: 'coverall', hairStyle: 'cap' });

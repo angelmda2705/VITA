@@ -4,6 +4,15 @@ VITA es un mundo 3D estilizado y explorable para **aprender oficios haciendo**. 
 
 > **Aviso:** VITA es una herramienta educativa. No sustituye la capacitación práctica supervisada, los manuales de los fabricantes ni los cursos acreditados (por ejemplo, de primeros auxilios). Las insignias son internas y **no son una certificación oficial**.
 
+## Experiencia principal: cambiar una llanta, con tus manos
+
+- **Taller realista:** iluminación de un taller real (HDRI), piso y muros con materiales PBR, 20 objetos fotoescaneados (licencia CC0, Poly Haven), oclusión ambiental y sombras suaves.
+- **Auto VITA-1 detallado:** carrocería modelada por secciones con pintura de barniz, cristales y una rueda con dibujo, rin de aleación, disco de freno y caliper.
+- **Gestos medidos (lo innovador):** aflojar un birlo, subir el gato y dar el apriete final se hacen **arrastrando en círculo**, como con la herramienta real. En el apriete, un medidor muestra el **par en N·m**. Hay que soltar en la franja verde (100–120 N·m). Con menos par, el birlo se rechaza; con más, la evaluación lo registra como exceso. El par medido de cada birlo aparece en el reporte final.
+- **Portada de producto:** acceso directo a la práctica guiada, introducción en 3 pasos y reporte con anillo de puntuación y métricas.
+
+Los gestos se pueden desactivar en Ajustes (para usar clics), o hacer con la tecla Espacio en lugar del ratón.
+
 ## Qué puedes hacer
 
 | Lugar | Actividad (misión) | Qué se aprende |
@@ -57,6 +66,8 @@ BASE_URL=http://localhost:5173 node e2e/smoke.mjs        # criterios de aceptaci
 BASE_URL=http://localhost:5173 node e2e/experiences.mjs  # completa las 8 actividades nuevas en el navegador
 BASE_URL=http://localhost:5173 node e2e/scenes.mjs       # recorre todos los interiores y toma capturas
 ```
+
+Los recursos 3D (≈48 MB) vienen incluidos en `public/assets`; `node scripts/fetch-assets.mjs` los vuelve a descargar de Poly Haven.
 
 Las pruebas E2E usan `playwright-core` con el Chromium del sistema (WebGL por software). Las capturas quedan en `e2e/out/`.
 

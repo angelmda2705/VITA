@@ -43,7 +43,7 @@ try {
     G.settings.quality = 'low';
     G.applySettings();
   });
-  await page.click('text=Nueva partida');
+  await page.click('text=Explorar todos los oficios');
   await sleep(1500);
   let d = await dbg();
   check('2. Entra al mundo 3D', d.scene === 'ciudad', JSON.stringify(d.pos));
@@ -143,6 +143,45 @@ try {
     }
   }
 
+  /**
+   * Si la acción abrió un gesto medido, lo realiza con el ratón real: arrastre circular alrededor
+   * del dial. En el apriete final suelta cuando la aguja está en la franja verde.
+   */
+  async function doGesture() {
+    const open = await page.$('.gesture:not(.hidden)');
+    if (!open) return false;
+    const box = await page.$eval('.gesture-dial', (e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width * 0.37 };
+    });
+    const torque = await page.$eval('.gesture', (e) => e.classList.contains('torque'));
+    const ccw = await page.$eval('.gesture-prompt', (e) => /antihorario/.test(e.textContent));
+    const sign = ccw ? -1 : 1;
+    let a = 0;
+    await page.mouse.move(box.x + box.r, box.y);
+    await page.mouse.down();
+    for (let i = 0; i < 400; i++) {
+      a += sign * 0.12;
+      await page.mouse.move(box.x + Math.cos(a) * box.r, box.y + Math.sin(a) * box.r);
+      if (torque) {
+        const zone = await page.$eval('.gesture', (e) => e.dataset.zone).catch(() => null);
+        if (zone === 'ok') {
+          // Avanzar un poco más hacia el centro de la franja verde y soltar.
+          for (let k = 0; k < 2; k++) {
+            a += sign * 0.1;
+            await page.mouse.move(box.x + Math.cos(a) * box.r, box.y + Math.sin(a) * box.r);
+          }
+          break;
+        }
+      } else if (!(await page.$('.gesture:not(.hidden)'))) break;
+    }
+    await page.mouse.up();
+    await sleep(500);
+    gestures++;
+    return true;
+  }
+  let gestures = 0;
+
   // Helper: acercarse, apuntar con Tab, E y elegir la acción por su número.
   async function act(id, actionLabelPart, choiceLabelPart) {
     await g((id) => {
@@ -177,8 +216,9 @@ try {
       await page.keyboard.press(`Digit${i + 1}`);
       await sleep(500);
     }
+    await doGesture();
     if (choiceLabelPart) {
-      await page.waitForSelector('.backdrop .act-btn', { timeout: 5000 });
+      await page.waitForSelector('.backdrop .act-btn', { timeout: 20000 });
       const labels = await page.$$eval('.backdrop .act-btn', (els) => els.map((e) => e.textContent));
       const i = labels.findIndex((l) => l.includes(choiceLabelPart));
       await page.keyboard.press(`Digit${i + 1}`);
@@ -241,6 +281,8 @@ try {
   await act('trunk_1', 'Cerrar');
   const st = await g(() => ({ status: window.__VITA.runtime?.status, prog: window.__VITA.runtime?.progress() }));
   check('9. Completa el cambio de llanta', st.status === 'complete', JSON.stringify(st.prog));
+  const torques = await g(() => window.__VITA.world.withTag('lug:fl').map((l) => Math.round(Number(l.state.torqueNm))));
+  check('Gestos reales con el ratón (girar la llave, gato y par medido)', gestures >= 11 && torques.every((t) => t >= 100 && t <= 120), `${gestures} gestos · par: ${torques.join(', ')} N·m`);
   await answerQuiz();
   await shot('e2e-08-quiz');
   await page.click('text=Ver mi evaluación');

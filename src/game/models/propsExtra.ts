@@ -816,7 +816,7 @@ export function textBoard(key: string, title: string, lines: string[], color = '
     c.fillStyle = color;
     c.fillRect(0, 0, cw, 96);
     c.fillStyle = '#ffffff';
-    c.font = '900 56px "Baloo 2", system-ui, sans-serif';
+    c.font = '900 56px "Manrope", system-ui, sans-serif';
     c.textAlign = 'center';
     c.fillText(title, cw / 2, 68);
     c.textAlign = 'left';

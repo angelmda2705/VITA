@@ -1,5 +1,13 @@
 # Limitaciones conocidas (honestas)
 
+## Estado de la versión profesional
+
+- Solo el **taller y el cambio de llanta** están al nuevo estándar realista (iluminación HDRI, materiales PBR, objetos fotoescaneados, auto detallado y gestos medidos). Las otras nueve prácticas funcionan, pero conservan el estilo visual anterior.
+- **Personajes:** siguen siendo estilizados. Los personajes humanos animados CC0 de Quaternius se distribuyen por itch.io, cuya descarga automatizada no está permitida en este entorno; hay que descargar el paquete *Universal Base Characters* manualmente.
+- **Auto:** no se encontró un modelo de auto realista con licencia libre utilizable; el VITA-1 está modelado por código (proporciones y materiales realistas, pero sin el detalle de un modelo hecho por un artista).
+- **Gestos:** el par se calcula a partir del ángulo girado después de asentar el birlo (1.25 N·m por grado); es un modelo didáctico, no la curva real de un birlo. Se pueden desactivar en Ajustes para usar clics.
+- **Rendimiento:** el taller realista es más pesado (texturas, luces de área, oclusión ambiental). En calidad "Baja" se desactiva la oclusión ambiental.
+
 ## Realismo de la simulación
 
 - Las físicas son **reglas explícitas**, no una simulación física continua.

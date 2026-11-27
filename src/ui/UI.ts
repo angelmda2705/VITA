@@ -70,58 +70,123 @@ export class UI {
     this.hud.style.display = 'none';
     const hasSave = this.game.hasSave();
     const isTouch = document.body.classList.contains('is-touch');
+    const go = (fn: () => void | Promise<void>) => async () => {
+      this.game.audio.init();
+      menu.remove();
+      await fn();
+      this.enterGame();
+    };
+    const feature = (icon: string, title: string, text: string) => h('li', null, h('span', { class: 'hf-icon', 'aria-hidden': 'true' }, icon), h('div', null, h('b', null, title), h('span', null, text)));
     const menu = h(
       'div',
-      { id: 'menu' },
+      { id: 'menu', class: 'hero' },
       h(
         'div',
-        { class: 'menu-card interactive' },
-        h('div', { class: 'logo' }, 'VITA'),
-        h('div', { class: 'subtitle' }, 'Virtual Interactive Training Atlas'),
-        h('p', { class: 'lead' }, 'Un mundo 3D inspirado en Tampico y Ciudad Madero donde aprendes oficios haciendo: cambia una llanta en el taller, cocina en la cocina escuela y pregúntale lo que quieras al instructor.'),
-        hasSave &&
+        { class: 'hero-card interactive' },
+        h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, 'VITA'), h('span', { class: 'brand-sub' }, 'Virtual Interactive Training Atlas')),
+        h('h1', { class: 'hero-title' }, 'Aprende un oficio ', h('em', null, 'con tus manos'), '.'),
+        h(
+          'p',
+          { class: 'hero-lead' },
+          'Un simulador de oficios en 3D: practicas en un taller realista, giras la llave de verdad y el sistema mide tu habilidad, no solo si seguiste los pasos.',
+        ),
+        h(
+          'div',
+          { class: 'hero-actions' },
           h(
             'button',
             {
-              class: 'btn primary',
-              onclick: async () => {
-                this.game.audio.init();
-                menu.remove();
-                if (!(await this.game.continueGame())) this.game.startNew();
-                this.enterGame();
-              },
+              class: 'btn primary hero-cta',
+              onclick: go(() => {
+                if (hasSave && !confirm('¿Empezar de nuevo? Se reemplazará el progreso guardado.')) return;
+                this.game.startFlagship();
+                this.showOnboarding(() => this.game.startActivity('cambio_llanta', 'guided'));
+              }),
             },
-            '▶  Continuar',
+            h('span', null, '▶  Empezar: Cambiar una llanta'),
+            h('small', null, 'Práctica guiada · 12 min'),
           ),
-        h(
-          'button',
-          {
-            class: hasSave ? 'btn' : 'btn primary',
-            onclick: () => {
-              if (hasSave && !confirm('¿Empezar una partida nueva? Se reemplazará el progreso guardado.')) return;
-              this.game.audio.init();
-              menu.remove();
-              this.game.startNew();
-              this.enterGame();
+          hasSave &&
+            h(
+              'button',
+              {
+                class: 'btn',
+                onclick: go(async () => {
+                  if (!(await this.game.continueGame())) this.game.startNew();
+                }),
+              },
+              '⟲  Continuar donde lo dejé',
+            ),
+          h(
+            'button',
+            {
+              class: 'btn ghost',
+              onclick: go(() => {
+                if (hasSave && !confirm('¿Empezar una partida nueva? Se reemplazará el progreso guardado.')) return;
+                this.game.startNew();
+              }),
             },
-          },
-          '✦  Nueva partida',
+            '🗺  Explorar todos los oficios (10 prácticas)',
+          ),
         ),
-        h('button', { class: 'btn', onclick: () => this.panels.open('settings') }, '⚙  Ajustes y accesibilidad'),
-        h('button', { class: 'btn', onclick: () => this.panels.open('help') }, '⌨  Controles'),
-        h('button', { class: 'btn ghost', onclick: () => this.panels.open('about') }, 'ℹ  Acerca de VITA y sus límites'),
+        h(
+          'ul',
+          { class: 'hero-features' },
+          feature('🔧', 'Gestos medidos', 'Giras la llave en círculo y un medidor registra el par real que aplicaste.'),
+          feature('🎓', 'Instructor que ve lo que haces', 'Explica cada error con el estado real del vehículo y las herramientas.'),
+          feature('📊', 'Evaluación de habilidad', 'Seguridad, orden, precisión y comprensión; el dominio se demuestra en modo desafío.'),
+        ),
+        h(
+          'div',
+          { class: 'hero-foot' },
+          h('button', { class: 'link', onclick: () => this.panels.open('settings') }, 'Ajustes y accesibilidad'),
+          h('button', { class: 'link', onclick: () => this.panels.open('help') }, 'Controles'),
+          h('button', { class: 'link', onclick: () => this.panels.open('about') }, 'Acerca de VITA y sus límites'),
+        ),
         h(
           'div',
           { class: 'notice' },
-          isTouch
-            ? 'Versión táctil experimental. Para la mejor experiencia usa una computadora con teclado y ratón.'
-            : 'Recomendado: computadora de escritorio o laptop con teclado y ratón y un navegador moderno con WebGL 2.',
-          ' ',
-          this.game.ai.available ? `Instructor con IA activo (${this.game.ai.model}).` : 'Instructor local basado en reglas (sin IA configurada).',
+          isTouch ? 'Versión táctil en desarrollo: para la mejor experiencia usa una computadora. ' : '',
+          this.game.ai.available ? `Instructor con IA activo (${this.game.ai.model}). ` : 'Instructor local (sin IA configurada). ',
+          'Herramienta educativa: no sustituye la capacitación práctica supervisada.',
         ),
       ),
     );
     this.root.appendChild(menu);
+  }
+
+  /** Introducción breve antes de la primera práctica: tres ideas y a trabajar. */
+  showOnboarding(onDone: () => void): void {
+    const step = (n: string, title: string, text: string) => h('div', { class: 'ob-step' }, h('div', { class: 'ob-n' }, n), h('b', null, title), h('p', null, text));
+    const body = h(
+      'div',
+      { class: 'onboarding' },
+      h('p', { class: 'muted' }, 'El VITA-1 tiene una llanta ponchada. Don Beto, el instructor, te guiará paso a paso. Así se trabaja aquí:'),
+      h(
+        'div',
+        { class: 'ob-steps' },
+        step('1', 'Muévete y observa', 'W A S D para caminar y el ratón para mirar. Acércate a lo que quieras usar.'),
+        step('2', 'Interactúa', 'Pulsa E sobre un objeto para ver sus acciones. Q te explica qué es; F te acerca para trabajo de precisión.'),
+        step('3', 'Usa tus manos', 'Con la llave y el gato aparece un dial: arrastra en círculo para girar. En el apriete final suelta en la franja verde.'),
+      ),
+    );
+    this.openDialog(
+      this.panel('Antes de empezar', body, [
+        h(
+          'button',
+          {
+            class: 'btn primary',
+            onclick: () => {
+              this.closeDialog();
+              onDone();
+            },
+          },
+          'Comenzar la práctica',
+        ),
+      ]),
+      undefined,
+      false,
+    );
   }
 
   enterGame(): void {
@@ -646,15 +711,7 @@ export class UI {
     const body = h(
       'div',
       null,
-      h(
-        'div',
-        { class: 'stats' },
-        h('div', { class: 'stat' }, h('span', { class: 'muted' }, 'Puntuación'), h('span', { class: 'score-big' }, String(ev.score))),
-        h('div', { class: 'stat' }, h('span', { class: 'muted' }, 'Resultado'), h('b', null, ev.passed ? 'Aprobado' : ev.completed ? 'Por mejorar' : 'Incompleto')),
-        h('div', { class: 'stat' }, h('span', { class: 'muted' }, 'Modo'), h('b', null, MODE_LABEL[ev.mode])),
-        h('div', { class: 'stat' }, h('span', { class: 'muted' }, 'Errores'), h('b', null, String(ev.stats.mistakes))),
-        h('div', { class: 'stat' }, h('span', { class: 'muted' }, 'Pistas'), h('b', null, String(ev.stats.hints))),
-      ),
+      this.reportHeader(ev),
       ev.outcome ? h('div', { class: 'card', style: { marginBottom: '10px' } }, h('h3', null, 'Resultado obtenido: ' + ev.outcome.label), h('ul', null, ev.outcome.details.map((d) => h('li', null, d)))) : '',
       h(
         'table',
@@ -676,6 +733,43 @@ export class UI {
         h('button', { class: 'btn', onclick: () => (this.closeDialog(), this.panels.open('progress')) }, 'Ver progreso'),
         h('button', { class: 'btn primary', onclick: () => this.closeDialog() }, 'Continuar'),
       ].filter(Boolean) as HTMLElement[], ''),
+    );
+  }
+
+  /** Encabezado del reporte: anillo de puntuación, veredicto y métricas clave. */
+  private reportHeader(ev: Evaluation): HTMLElement {
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    const color = ev.passed ? '#06d6a0' : ev.completed ? '#ffb347' : '#ef476f';
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ring.setAttribute('viewBox', '0 0 110 110');
+    ring.setAttribute('class', 'score-ring');
+    ring.innerHTML = `<circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10"/>
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${(circ * ev.score) / 100} ${circ}" transform="rotate(-90 55 55)"/>
+      <text x="55" y="60" text-anchor="middle" class="score-ring-n">${ev.score}</text>`;
+    const safety = ev.criteria.find((c) => c.id === 'safety');
+    const mm = Math.floor(ev.stats.seconds / 60);
+    const ss = String(ev.stats.seconds % 60).padStart(2, '0');
+    const metric = (label: string, value: string) => h('div', { class: 'rm' }, h('span', null, label), h('b', null, value));
+    return h(
+      'div',
+      { class: 'report-head' },
+      ring,
+      h(
+        'div',
+        { class: 'rh-main' },
+        h('span', { class: 'verdict', style: { color } }, ev.passed ? 'Aprobado' : ev.completed ? 'Por mejorar' : 'Incompleto'),
+        h('div', { class: 'muted' }, `Modo ${MODE_LABEL[ev.mode].toLowerCase()} · ${mm}:${ss} min`),
+        h(
+          'div',
+          { class: 'rh-metrics' },
+          metric('Seguridad', `${Math.round((safety?.score ?? 1) * 100)}%`),
+          metric('Errores', String(ev.stats.mistakes)),
+          metric('Pistas', String(ev.stats.hints)),
+          ev.quiz ? metric('Comprensión', `${ev.quiz.correct}/${ev.quiz.total}`) : '',
+        ),
+      ),
     );
   }
 

@@ -20,6 +20,9 @@ const LUG_LABEL: Record<string, string> = {
   torqued: 'apriete final',
 };
 
+/** Par de apriete de los birlos del VITA-1 (didáctico; consulta siempre el manual de tu vehículo). */
+export const LUG_TORQUE = { min: 100, max: 120, spec: 110, over: 140 };
+
 export const workshopArchetypes: Archetype[] = [
   {
     id: 'training_car',
@@ -309,6 +312,7 @@ export const workshopArchetypes: Archetype[] = [
         anim: 'crank',
         sfx: 'ratchet',
         duration: 0.9,
+        gesture: { kind: 'rotate', dir: 'ccw', turns: 0.25, prompt: 'Gira la llave ¼ de vuelta en sentido antihorario para aflojar.' },
         message: '{name} aflojado. Solo ¼ de vuelta: todavía sostiene la rueda.',
         skill: 'auto.desmontaje',
       },
@@ -357,15 +361,19 @@ export const workshopArchetypes: Archetype[] = [
             err: 'order',
           },
           { fn: 'starNext', args: { key: 'lastTorque' }, err: 'order' },
+          { fn: 'torqueEnough', err: 'physics' },
         ],
         effects: [
           { set: 'self', key: 'state', value: 'torqued' },
+          { set: 'self', key: 'torqueNm', value: { input: true, fallback: LUG_TORQUE.spec } },
           { fx: 'markSeq', args: { key: 'lastTorque' } },
+          { fx: 'torqueResult' },
         ],
         anim: 'crank',
         sfx: 'ratchet',
         duration: 0.9,
-        message: '{name} con apriete final.',
+        gesture: { kind: 'torque', dir: 'cw', target: [LUG_TORQUE.min, LUG_TORQUE.max], max: 180, rate: 1.25, prompt: 'Gira en sentido horario y suelta cuando la aguja esté en la franja verde (100–120 N·m).' },
+        message: '{state:torqueMsg}',
         skill: 'auto.montaje',
       },
     ],
@@ -397,6 +405,7 @@ export const workshopArchetypes: Archetype[] = [
           { inc: 'self', key: 'height', by: 1, max: 3 },
           { fx: 'syncLift' },
         ],
+        gesture: { kind: 'crank', dir: 'cw', turns: 2, prompt: 'Gira la manivela del gato en sentido horario (2 vueltas por nivel).' },
         anim: 'crank',
         sfx: 'jack',
         duration: 1.0,
@@ -590,6 +599,25 @@ export function registerWorkshop(reg: Registry): void {
   for (const a of workshopArchetypes) reg.arch(a);
 
   /** Patrón en estrella para 5 birlos: cada birlo siguiente está a dos posiciones del anterior. */
+  /** Con poco par el birlo queda flojo: la rueda podría aflojarse al rodar. */
+  reg.cond('torqueEnough', (w) => {
+    if (w.input === null || w.input >= LUG_TORQUE.min) return { ok: true };
+    return { ok: false, why: `Apriete insuficiente: ${Math.round(w.input)} N·m. El VITA-1 pide ${LUG_TORQUE.min}–${LUG_TORQUE.max} N·m; con menos, el birlo puede aflojarse al rodar. Vuelve a intentarlo.` };
+  });
+
+  reg.effect('torqueResult', (w, lug) => {
+    const t = Number(lug.state.torqueNm);
+    const over = t > LUG_TORQUE.max;
+    w.setState(lug, 'overTorque', over);
+    w.setState(
+      lug,
+      'torqueMsg',
+      over
+        ? `${lug.name} apretado a ${Math.round(t)} N·m: demasiado. El exceso estira el espárrago y puede deformar el disco de freno.`
+        : `${lug.name} apretado a ${Math.round(t)} N·m: dentro de la especificación.`,
+    );
+  });
+
   reg.cond('starNext', (w, self, args) => {
     const hub = w.resolve('$hub', self);
     if (!hub) return { ok: false, why: 'Este birlo no está en un cubo.' };

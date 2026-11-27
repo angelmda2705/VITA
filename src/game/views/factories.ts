@@ -32,7 +32,8 @@ import {
   baseCabinet,
 } from '../models/propsKitchen';
 import { bayMarker, crossWrench, gloves, lugNut, poster, scissorJack, tireGauge, toolRack, wheelChock } from '../models/propsShop';
-import { buildCar, buildWheel, type CarParts } from '../models/vehicles';
+import { type CarParts } from '../models/vehicles';
+import { buildCarPro, buildWheelPro } from '../models/carPro';
 import { createExtraView } from './extraViews';
 import { anchorView, focusAbove, type SlotPlacement, type View, type ViewCtx } from './View';
 
@@ -55,7 +56,7 @@ export interface AttachedView extends View {
 }
 
 function carView(): CarView {
-  const car = buildCar('#ff7a3d', { training: true });
+  const car = buildCarPro('#e85d04', { training: true });
   car.wheels.fl.visible = false; // la rueda delantera izquierda es un objeto de la simulación
   let blink = 0;
   return {
@@ -83,7 +84,7 @@ function trunkView(): View & AttachedView {
     focusPoint: (out) => obj.getWorldPosition(out).add(V(0, 0.2, 0.3)),
     attach(inst, ctx) {
       const cv = ctx.view(inst.params.car) as CarView | undefined;
-      return cv ? { parent: cv.car.body, pos: V(0, 0.85, 1.75) } : null;
+      return cv ? { parent: cv.car.body, pos: V(0, 0.955, 1.6) } : null;
     },
     update(inst, ctx) {
       const cv = ctx.view(inst.params.car) as CarView | undefined;
@@ -92,7 +93,7 @@ function trunkView(): View & AttachedView {
     contentsVisible: (inst) => !!inst.state.open,
     contentSlot(i, _n, item) {
       const wheelLike = item.tags.includes('wheel');
-      const pos = wheelLike ? V(0, -0.15, -0.05) : V(-0.45 + i * 0.3, 0.02, 0.2);
+      const pos = wheelLike ? V(0.1, 0.1, 0.02) : V(-0.55 + i * 0.18, 0.03, -0.25);
       return { parent: obj, pos, rot: wheelLike ? new THREE.Euler(0, 0, Math.PI / 2) : new THREE.Euler(0, i, 0) };
     },
   };
@@ -148,7 +149,7 @@ function lugView(): AttachedView {
 }
 
 function wheelView(inst: Instance): View {
-  const w = buildWheel(0.31, 0.2, !!inst.state.flat);
+  const w = buildWheelPro(!!inst.state.flat);
   const g = new THREE.Group();
   g.add(w);
   return {

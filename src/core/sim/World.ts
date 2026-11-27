@@ -249,6 +249,7 @@ export class World {
         const t = this.resolve(expr.stateOf, self);
         return t ? (t.state[expr.key] ?? null) : null;
       }
+      if ('input' in expr) return this.input ?? expr.fallback;
     }
     return expr as V;
   }
@@ -381,7 +382,19 @@ export class World {
     return { ok: true };
   }
 
-  perform(id: string, actionId: string, opts: { choice?: string } = {}): ActionResult {
+  /** Medición del gesto de la acción en curso (null si se hizo sin gesto). */
+  input: number | null = null;
+
+  perform(id: string, actionId: string, opts: { choice?: string; input?: number } = {}): ActionResult {
+    this.input = typeof opts.input === 'number' && Number.isFinite(opts.input) ? opts.input : null;
+    try {
+      return this.performInner(id, actionId, opts);
+    } finally {
+      this.input = null;
+    }
+  }
+
+  private performInner(id: string, actionId: string, opts: { choice?: string; input?: number }): ActionResult {
     const inst = this.instances.get(id);
     if (!inst) return { ok: false, code: 'invalid', message: `No existe el objeto ${id}.`, events: [] };
     const def = this.archOf(inst).actions.find((a) => a.id === actionId);

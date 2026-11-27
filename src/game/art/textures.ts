@@ -253,10 +253,10 @@ export function signTex(text: string, bg = '#264653', fg = '#ffffff', w = 1024, 
     g.roundRect(14, 14, w - 28, h - 28, r * 0.8);
     g.stroke();
     let size = h * 0.5;
-    g.font = `900 ${size}px "Baloo 2", "Trebuchet MS", system-ui, sans-serif`;
+    g.font = `900 ${size}px "Manrope", "Inter", system-ui, sans-serif`;
     while (g.measureText(text).width > w * 0.86 && size > 20) {
       size -= 4;
-      g.font = `900 ${size}px "Baloo 2", "Trebuchet MS", system-ui, sans-serif`;
+      g.font = `900 ${size}px "Manrope", "Inter", system-ui, sans-serif`;
     }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -306,7 +306,7 @@ export function labelTex(text: string, sub = ''): THREE.Texture {
     g.fill();
     g.fillStyle = '#fff';
     g.textAlign = 'center';
-    g.font = '800 46px "Baloo 2", system-ui, sans-serif';
+    g.font = '800 46px "Manrope", system-ui, sans-serif';
     g.fillText(text, 256, 66);
     if (sub) {
       g.font = '600 30px system-ui, sans-serif';

@@ -40,7 +40,11 @@ export type MistakeType =
  */
 export type Ref = string;
 
-export type ValueExpr = V | { param: string } | { stateOf: Ref; key: string };
+/**
+ * Valor de una expresión. `{ input: true }` es la medición del gesto con el que el usuario
+ * realizó la acción (por ejemplo, el par aplicado con la llave); si no hubo gesto, se usa `fallback`.
+ */
+export type ValueExpr = V | { param: string } | { stateOf: Ref; key: string } | { input: true; fallback: number };
 
 interface CondMeta {
   /** Explicación para el usuario cuando la condición falla. */
@@ -117,6 +121,26 @@ export interface ActionDef {
   skill?: string;
   /** Acciones informativas: no cuentan como errores ni avances de procedimiento. */
   info?: boolean;
+  /** La acción se realiza con un gesto medido (girar, bombear, dar par) en lugar de un clic. */
+  gesture?: GestureDef;
+}
+
+/**
+ * Gesto físico: el usuario arrastra en círculo. La interfaz mide y entrega un número a la
+ * simulación (`input`): grados girados o par en N·m. Las reglas siguen siendo deterministas.
+ */
+export interface GestureDef {
+  kind: 'rotate' | 'crank' | 'torque';
+  /** Sentido del giro visto de frente: cw = horario (apretar), ccw = antihorario (aflojar). */
+  dir: 'cw' | 'ccw';
+  /** Vueltas necesarias (rotate/crank). */
+  turns?: number;
+  /** Para torque: rango correcto y escala del medidor (N·m). */
+  target?: [number, number];
+  max?: number;
+  /** N·m por grado girado después de asentar (torque). */
+  rate?: number;
+  prompt: string;
 }
 
 export interface Archetype {
