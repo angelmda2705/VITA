@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { box, capsule, cyl, lathe, mesh, rbox, sphere, torus } from '../art/geo';
 import { mat } from '../art/materials';
 import { paintTex, signTex } from '../art/textures';
+import { bakeTree } from '../art/bake';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -244,6 +245,7 @@ export function partsShelf(): { root: THREE.Group; slots: THREE.Vector3[] } {
   const sign = textPlane(signTex('REFACCIONES', '#457b9d', '#ffffff', 512, 110), 0.9, 0.19);
   sign.position.set(0, 1.55, 0.25);
   root.add(sign);
+  bakeTree(root);
   return { root, slots };
 }
 
@@ -333,6 +335,8 @@ export function practiceBike(): BikeModel {
   root.add(rod(V(0.2, 0, 0.1), V(0.2, 0.82, 0.1), 0.025, standM));
   root.add(rod(V(0.2, 0.82, 0.1), V(0.02, 0.86, 0.14), 0.018, standM));
   root.add(mesh(rbox(0.06, 0.06, 0.06, 0.015), mat('#e63946'), 0.02, 0.86, 0.14));
+  for (const o of [brakeL, brakeR, qr]) o.userData.noBake = true;
+  bakeTree(root);
   return { root, frontWheel: fw.root, rearMount, brakeL, brakeR, qr };
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bakeTree } from '../art/bake';
 import { box, cyl, lathe, mesh, rbox, sphere, torus } from '../art/geo';
 import { glowMat, mat, PAL } from '../art/materials';
 import { signTex } from '../art/textures';
@@ -129,6 +130,7 @@ export function toolRack(): { root: THREE.Group; anchors: THREE.Vector3[] } {
   root.add(mesh(rbox(0.4, 0.3, 0.01, 0.05), sil, 0.65, 0.2, 0.035, false));
   const s = mesh(new THREE.PlaneGeometry(1.6, 0.3), new THREE.MeshStandardMaterial({ map: signTex('CADA COSA EN SU LUGAR', '#264653'), roughness: 0.6 }), 0, -0.52, 0.04, false);
   root.add(s);
+  bakeTree(root);
   return { root, anchors: [new THREE.Vector3(-0.7, 0.2, 0.12), new THREE.Vector3(0, 0.25, 0.1), new THREE.Vector3(0.65, 0.18, 0.12), new THREE.Vector3(0.3, -0.2, 0.1)] };
 }
 

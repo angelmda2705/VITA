@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { cyl, mesh, rbox } from '../art/geo';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paintTex } from '../art/textures';
+import { bakeTree } from '../art/bake';
 import type { CarParts } from './vehicles';
 
 const W = 1.68; // ancho de la carrocería sin biseles
@@ -134,6 +135,17 @@ function loft(z0: number, z1: number, nz: number, nt: number, sec: (z: number) =
   return m;
 }
 
+/** Fusiona las piezas lisas (mismo acabado) para reducir llamadas de dibujo; conserva pintura, cristal y relieves. */
+function optimize(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const mt = m.material as THREE.MeshStandardMaterial;
+    if ((mt as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || mt.bumpMap || mt.map) m.userData.noBake = true;
+  });
+  bakeTree(root);
+}
+
 /** Rueda detallada: llanta con dibujo, costados con leyenda y rin de aleación. */
 export function buildWheelPro(flat = false, color = '#ff7a3d'): THREE.Group {
   shared ??= makeMaterials(color);
@@ -155,7 +167,7 @@ export function buildWheelPro(flat = false, color = '#ff7a3d'): THREE.Group {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const a = Math.atan2(y, x) / (Math.PI * 2) + 0.5;
-      uv.setXY(i, s > 0 ? a : 1 - a, (Math.hypot(x, y) - r * 0.63) / (r * 0.365));
+      uv.setXY(i, s > 0 ? 1 - a : a, (Math.hypot(x, y) - r * 0.63) / (r * 0.365));
     }
     const side = new THREE.Mesh(ringGeo, M.sidewall);
     side.rotation.y = (s * Math.PI) / 2;
@@ -220,6 +232,7 @@ export function buildWheelPro(flat = false, color = '#ff7a3d'): THREE.Group {
     hole.position.set(0.026, Math.sin(a) * 0.06, Math.cos(a) * 0.06);
     face.add(hole);
   }
+  optimize(g);
   if (flat) {
     // Llanta ponchada: la parte baja se aplasta y el costado se abomba.
     g.scale.set(1, 0.97, 1);
@@ -415,6 +428,8 @@ export function buildCarPro(color = '#e85d04', opts: { training?: boolean } = {}
     hub.add(w);
     wheels[k] = w;
   }
+  optimize(body);
+  for (const h of Object.values(hubs)) optimize(h.children[0]);
   root.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) o.castShadow = true;
   });

@@ -336,6 +336,10 @@ export class Game {
           return;
         }
         area = { id, scene: it.scene, collision: it.collision, outdoor: false, interior: it };
+        const low = this.settings.quality === 'low';
+        it.scene.traverse((o) => {
+          if ((o as THREE.RectAreaLight).isRectAreaLight) o.visible = !low;
+        });
       }
       this.area = area;
       this.env.setOutdoor(area.outdoor);
@@ -949,6 +953,10 @@ export class Game {
     this.renderer.shadowMap.enabled = q !== 'low';
     this.bloom.enabled = q !== 'low';
     if (this.gtao) this.gtao.enabled = q !== 'low' && this.area?.id === 'taller';
+    // Calidad baja: sin luces de área (son las más costosas); el HDRI y la luz principal bastan.
+    for (const it of this.interiors.values()) it.scene.traverse((o) => {
+      if ((o as THREE.RectAreaLight).isRectAreaLight) o.visible = q !== 'low';
+    });
     if (this.env) this.env.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048);
     document.documentElement.style.setProperty('--text-scale', String(s.textScale));
     document.body.classList.toggle('high-contrast', s.highContrast);
