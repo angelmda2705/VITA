@@ -141,6 +141,19 @@ export function buildTaller(): InteriorBuild {
   line(3.9, 0.1, C[0], C[2] - 3.05);
   line(3.9, 0.1, C[0], C[2] + 3.05);
   for (const s of [-1, 1]) line(0.1, 6.2, 4 + s * 1.75, -0.5);
+  // Portón de lámina enrollable, medio abierto, con la luz de la calle entrando.
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.9), pbrMaterial('corrugated_iron', [4, 0.5], { color: '#c9d0d8' }));
+  door.position.set(0, 2.35, S.d / 2 + 0.05);
+  door.rotation.y = Math.PI;
+  scene.add(door);
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && (m.material as THREE.MeshBasicMaterial).isMeshBasicMaterial && m.position.z > S.d / 2) (m.material as THREE.MeshBasicMaterial).color.set('#fff4dc');
+  });
+  const daylight = new THREE.SpotLight('#fff1d6', 25, 14, 0.9, 0.6, 1.5);
+  daylight.position.set(0, 2.4, S.d / 2 + 1);
+  daylight.target.position.set(0, 0, S.d / 2 - 4);
+  scene.add(daylight, daylight.target);
   // Vigas del techo.
   const beam = new THREE.MeshStandardMaterial({ color: '#4a5059', roughness: 0.5, metalness: 0.6 });
   for (let i = -2; i <= 2; i++) b.add(box(0.2, 0.35, S.d), beam, M(i * 4, S.h - 0.2, 0));

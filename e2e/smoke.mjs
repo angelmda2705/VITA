@@ -165,14 +165,8 @@ try {
       await page.mouse.move(box.x + Math.cos(a) * box.r, box.y + Math.sin(a) * box.r);
       if (torque) {
         const zone = await page.$eval('.gesture', (e) => e.dataset.zone).catch(() => null);
-        if (zone === 'ok') {
-          // Avanzar un poco más hacia el centro de la franja verde y soltar.
-          for (let k = 0; k < 2; k++) {
-            a += sign * 0.1;
-            await page.mouse.move(box.x + Math.cos(a) * box.r, box.y + Math.sin(a) * box.r);
-          }
-          break;
-        }
+        // Como una persona: soltar en cuanto la aguja entra a la franja verde.
+        if (zone === 'ok') break;
       } else if (!(await page.$('.gesture:not(.hidden)'))) break;
     }
     await page.mouse.up();
@@ -359,7 +353,7 @@ try {
   await g(() => window.__VITA.world.equip('spatula_1'));
   for (let k = 0; k < 40; k++) {
     const done = await g(() => window.__VITA.world.get('pan_1').state.eggDone);
-    if (done >= 0.82) break;
+    if (done >= 0.87) break;
     await P('pan_1', 'stir');
     await tick(4);
   }
